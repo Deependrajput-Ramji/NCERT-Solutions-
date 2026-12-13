@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">NCERT Solution + Advanced</string>
+    <string name="powered_by_ramji">Powered by Ramji</string>
+    <string name="founder_label">Founder of this App</string>
+    <string name="founder_name">Ramji</string>
+    <string name="cofounder_label">Co-Founder of this App</string>
+    <string name="cofounder_name">Rajat</string>
+    <string name="team_title">Our Team Members</string>
+    <string name="action_next">Next</string>
+    <string name="action_start">Start</string>
+    <string name="action_back">Back</string>
+    <string name="registration_title">Student Registration</string>
+    <string name="registration_subtitle">Complete registration to unlock CBSE 2026–27 NCERT Solutions, AI Notes &amp; Paper Generator.</string>
+    <string name="select_google_id">Select Google ID from Phone</string>
+    <string name="terms_checkbox_label">I agree to the Terms &amp; Privacy Policy</string>
+    <string name="submit_registration">Submit &amp; Enter Dashboard</string>
+    <string name="class_10_locked_message">This site unlock on 05/03/2027</string>
+    <string name="admin_panel_title">Admin Panel</string>
+    <string name="offline_library_title">Offline Study Library</string>
+    <string name="paper_generator_title">Gemini Question Paper Generator</string>
+    <string name="export_pdf_label">Open Watermarked PDF</string>
+</resources>

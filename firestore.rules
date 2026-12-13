@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'jir262184@gmail.com')
+      );
+    }
+
+    // Validation Helper: StudentProfile
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'firstName', 'lastName', 'studentClass', 'section',
+          'phoneNumber', 'phoneVerified', 'googleEmail', 'studyPin',
+          'acceptedTerms', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'firstName', 'lastName', 'studentClass', 'section',
+          'phoneNumber', 'phoneVerified', 'googleEmail', 'studyPin',
+          'acceptedTerms', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 60 &&
+        data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 60 &&
+        data.studentClass is string && data.studentClass in ['Class 9', 'Class 10'] &&
+        data.section is string && data.section in ['Earth', 'Water', 'Sky', 'Agni', 'Air'] &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 10 && data.phoneNumber.size() <= 15 &&
+        data.phoneVerified is bool &&
+        data.googleEmail is string && data.googleEmail.size() >= 3 && data.googleEmail.size() <= 120 &&
+        data.studyPin is string && data.studyPin.size() >= 1 && data.studyPin.size() <= 40 &&
+        data.acceptedTerms is bool && data.acceptedTerms == true &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation Helper: SavedStudyMaterial
+    function isValidSavedStudyMaterial(data, ownerUid) {
+      return data.keys().hasAll([
+          'userId', 'materialType', 'subjectCode', 'subjectName',
+          'chapterTitle', 'subtitle', 'content', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'materialType', 'subjectCode', 'subjectName',
+          'chapterTitle', 'subtitle', 'content', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == ownerUid &&
+        data.materialType is string && data.materialType in ['SOLUTION', 'NOTES', 'PAPER'] &&
+        data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 30 &&
+        data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 100 &&
+        data.chapterTitle is string && data.chapterTitle.size() >= 1 && data.chapterTitle.size() <= 160 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 160 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 100000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Student profiles (PII isolated to owner or verified admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        isValidStudentProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidStudentProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'firstName', 'lastName', 'studentClass', 'section',
+            'phoneNumber', 'phoneVerified', 'googleEmail', 'studyPin',
+            'acceptedTerms', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Per-user saved AI notes, NCERT solutions, and generated question papers
+      match /savedMaterials/{materialId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(materialId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(materialId) &&
+          isValidSavedStudyMaterial(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(materialId) &&
+          isValidSavedStudyMaterial(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'subtitle', 'content', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(materialId);
+      }
+    }
+
+    // Read-only admin directory
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) && isValidId(adminId);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

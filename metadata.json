@@ -1,0 +1,6 @@
+{
+  "name": "NCERT Solution + Advanced",
+  "description": "CBSE Class 9 (2026-27) & Class 10 NCERT Solutions, AI Notes, Offline Study Library, and Gemini Question Paper Generator powered by Ramji.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

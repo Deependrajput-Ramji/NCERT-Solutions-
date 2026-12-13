@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Registered student profile stored in Firestore for persistent login and Admin Panel directory.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Student first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Student last name."
+        },
+        "studentClass": {
+          "type": "string",
+          "enum": ["Class 9", "Class 10"],
+          "description": "Selected CBSE class."
+        },
+        "section": {
+          "type": "string",
+          "enum": ["Earth", "Water", "Sky", "Agni", "Air"],
+          "description": "Selected student section."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Verified student phone number."
+        },
+        "phoneVerified": {
+          "type": "boolean",
+          "description": "Whether OTP verification succeeded."
+        },
+        "googleEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Google account email address selected via Credential Manager."
+        },
+        "studyPin": {
+          "type": "string",
+          "description": "Student account password saved during registration."
+        },
+        "acceptedTerms": {
+          "type": "boolean",
+          "description": "Whether student accepted terms and privacy policy."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "firstName",
+        "lastName",
+        "studentClass",
+        "section",
+        "phoneNumber",
+        "phoneVerified",
+        "googleEmail",
+        "studyPin",
+        "acceptedTerms",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedStudyMaterial": {
+      "title": "SavedStudyMaterial",
+      "description": "AI-generated NCERT solution, chapter notes, or question paper synced to the student's cloud library.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "materialType": {
+          "type": "string",
+          "enum": ["SOLUTION", "NOTES", "PAPER"],
+          "description": "Category of generated study material."
+        },
+        "subjectCode": {
+          "type": "string",
+          "description": "CBSE subject code such as 041, 086, 184."
+        },
+        "subjectName": {
+          "type": "string",
+          "description": "Subject display name."
+        },
+        "chapterTitle": {
+          "type": "string",
+          "description": "Chapter title from the 2026-27 CBSE syllabus."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Provider name (Oswaal, PW, Gemini, etc.) or paper specs (time, marks, types)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Full text content of the generated solution, notes, or question paper."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "materialType",
+        "subjectCode",
+        "subjectName",
+        "chapterTitle",
+        "subtitle",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role label."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student registration profile documents isolated per user, also viewable by admins."
+    },
+    "/users/{userId}/savedMaterials/{materialId}": {
+      "schema": { "$ref": "#/entities/SavedStudyMaterial" },
+      "description": "Per-user auto-saved AI notes, NCERT solutions, and question papers."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin directory for role verification."
+    }
+  }
+}
